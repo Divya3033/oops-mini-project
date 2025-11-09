@@ -1,0 +1,318 @@
+ClientGUI:
+import javax.swing.*; 
+import java.awt.*; 
+import java.io.*;
+import java.net.*; 
+public class ClientGUI extends JFrame { 
+    private JTextField nameField, regField, deptField, searchField; 
+    private JComboBox<Integer> roomBox; 
+    private JTextArea resultArea; 
+    public ClientGUI() { 
+        setTitle("Hostel Room Allocation System"); 
+        setSize(700, 500); 
+        setDefaultCloseOperation(EXIT_ON_CLOSE); 
+        setLayout(null); 
+        JLabel title = new JLabel("Hostel Room Allocation", SwingConstants.CENTER); 
+        title.setFont(new Font("Arial", Font.BOLD, 22)); 
+        title.setBounds(0, 10, 700, 30); 
+        add(title); 
+ 
+        JLabel lblName = new JLabel("Name:"); 
+        lblName.setBounds(50, 60, 100, 30); 
+        add(lblName); 
+        nameField = new JTextField(); 
+        nameField.setBounds(150, 60, 200, 30); 
+        add(nameField); 
+ 
+        JLabel lblReg = new JLabel("Reg No:"); 
+        lblReg.setBounds(50, 100, 100, 30); 
+        add(lblReg); 
+        regField = new JTextField(); 
+        regField.setBounds(150, 100, 200, 30); 
+        add(regField); 
+ 
+        JLabel lblDept = new JLabel("Department:"); 
+        lblDept.setBounds(50, 140, 100, 30); 
+        add(lblDept); 
+        deptField = new JTextField(); 
+        deptField.setBounds(150, 140, 200, 30); 
+        add(deptField); 
+ 
+        JLabel lblRoom = new JLabel("Select Room:"); 
+        lblRoom.setBounds(50, 180, 100, 30); 
+        add(lblRoom); 
+        roomBox = new JComboBox<>(); 
+        for (int i = 1; i <= 20; i++) roomBox.addItem(i); 
+        roomBox.setBounds(150, 180, 200, 30); 
+        add(roomBox); 
+ 
+        JButton allocateBtn = new JButton("Allocate Room"); 
+        allocateBtn.setBackground(Color.BLUE); 
+        allocateBtn.setForeground(Color.WHITE); 
+        allocateBtn.setBounds(150, 230, 200, 35); 
+        add(allocateBtn); 
+ 
+        JButton deallocateBtn = new JButton("Deallocate Room"); 
+        deallocateBtn.setBackground(Color.RED); 
+        deallocateBtn.setForeground(Color.WHITE); 
+        deallocateBtn.setBounds(150, 280, 200, 35); 
+        add(deallocateBtn); 
+ 
+        JLabel lblSearch = new JLabel("Search by Name:"); 
+        lblSearch.setBounds(50, 330, 120, 30); 
+        add(lblSearch); 
+        searchField = new JTextField(); 
+        searchField.setBounds(180, 330, 170, 30); 
+        add(searchField); 
+ 
+        JButton searchBtn = new JButton("Search"); 
+        searchBtn.setBackground(Color.YELLOW); 
+        searchBtn.setBounds(150, 370, 200, 35); 
+        add(searchBtn); 
+ 
+        JButton showBtn = new JButton("Show All Rooms"); 
+        showBtn.setBackground(Color.GRAY); 
+        showBtn.setForeground(Color.WHITE); 
+        showBtn.setBounds(420, 180, 200, 35); 
+        add(showBtn); 
+         
+        resultArea = new JTextArea(); 
+        resultArea.setEditable(false); 
+        resultArea.setLineWrap(true); 
+        resultArea.setWrapStyleWord(true); 
+        resultArea.setRows(10); 
+        JScrollPane scrollPane = new JScrollPane(resultArea); 
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS); 
+        
+scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEED
+ ED); 
+        scrollPane.setBounds(50 ,420 ,620 ,200);// increased height 
+        scrollPane.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS); 
+        add(scrollPane); 
+ 
+        allocateBtn.addActionListener(e -> send("ALLOCATE")); 
+        deallocateBtn.addActionListener(e -> send("DEALLOCATE")); 
+        searchBtn.addActionListener(e -> send("SEARCH")); 
+ 
+        // Fixed: Show All Rooms now displays all room info 
+        showBtn.addActionListener(e -> { 
+            try (Socket socket = new Socket("localhost", 5000); 
+                 PrintWriter out = new PrintWriter(socket.getOutputStream(), true); 
+                 BufferedReader in = new BufferedReader(new 
+InputStreamReader(socket.getInputStream()))) { 
+ 
+                out.println("SHOW"); 
+                String line; 
+                StringBuilder sb = new StringBuilder(); 
+                while ((line = in.readLine()) != null) { 
+                    if (line.equals("END")) break; 
+                    sb.append(line).append("\n"); 
+                } 
+                resultArea.setText(sb.toString()); 
+ 
+            } catch (Exception ex) { 
+                resultArea.setText("Server not running!"); 
+            } 
+        }); 
+ 
+        setVisible(true); 
+    } 
+ 
+    private void send(String cmd) { 
+        try (Socket socket = new Socket("localhost", 5000); 
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true); 
+             BufferedReader in = new BufferedReader(new 
+InputStreamReader(socket.getInputStream()))) { 
+ 
+            String msg = ""; 
+            switch (cmd) { 
+                case "ALLOCATE": 
+                    msg = "ALLOCATE," + nameField.getText() + "," + regField.getText() + "," + 
+                          deptField.getText() + "," + roomBox.getSelectedItem(); 
+                    break; 
+                case "DEALLOCATE": 
+                    msg = "DEALLOCATE," + regField.getText(); 
+                    break; 
+                case "SEARCH": 
+                    msg = "SEARCH," + searchField.getText(); 
+                    break; 
+            } 
+            out.println(msg); 
+            resultArea.setText(in.readLine()); 
+        } catch (Exception ex) { 
+            resultArea.setText("Server not running!"); 
+        } 
+    } 
+    public static void main(String[] args) { 
+        new ClientGUI(); 
+    } 
+} 
+         
+  
+DBConnection:  
+  
+Import java.sql.*;  
+Public class DBConnection {  
+    Private static final String URL = “jdbc:mysql://localhost:3306/hostel_db”;  
+    Private static final String USER = “root”;   
+    Private static final String PASS = “Divya@2006”; // change this  
+    Public static Connection getConnection() throws SQLException {  
+        Return DriverManager.getConnection(URL, USER, PASS);  
+    }  
+}  
+  
+RoomUtils:  
+Import java.sql.*;  
+Public class RoomUtils {  
+    Public static String allocateRoom(Student s) {  
+        Try (Connection con = DBConnection.getConnection()) {  
+            // Prevent same student from getting multiple rooms PreparedStatement 
+checkStudent = con.prepareStatement(“SELECT * FROM students WHERE reg_no=?”);  
+            checkStudent.setString(1, s.getRegNo());  
+            ResultSet rs1 = checkStudent.executeQuery();  
+            If (rs1.next()) return “This student already has a room.”;  
+  
+            // Prevent same room allocation to multiple students  
+            PreparedStatement checkRoom = con.prepareStatement(“SELECT * FROM students  
+WHERE room_no=?”);  
+            checkRoom.setInt(1, s.getRoomNo());  
+            ResultSet rs2 = checkRoom.executeQuery();  
+            If (rs2.next()) return “Room already occupied.”;  
+  
+            PreparedStatement ps = con.prepareStatement(  
+                “INSERT INTO students(name, reg_no, department, room_no) VALUES(?,?,?,?)”);  
+            Ps.setString(1, s.getName());  
+            Ps.setString(2, s.getRegNo());  
+            Ps.setString(3, s.getDepartment());  
+            Ps.setInt(4, s.getRoomNo());  
+            Ps.executeUpdate();  
+            Return “Room “ + s.getRoomNo() + “ allocated successfully to “ + s.getName();  
+  
+        } catch (Exception e) {  
+            Return “Error: “ + e.getMessage();  
+        }  
+    }  
+  
+    Public static String deallocateRoom(String regNo) {  
+        Try (Connection con = DBConnection.getConnection()) {  
+            PreparedStatement ps = con.prepareStatement(“DELETE FROM students WHERE 
+reg_no=?”);  
+            Ps.setString(1, regNo);  
+            Int rows = ps.executeUpdate();  
+            Return (rows > 0) ? “Room deallocated successfully.” : “Student not found.”;  
+        } catch (Exception e) {  
+            Return “Error: “ + e.getMessage();  
+        }  
+    }  
+  
+    Public static String showRooms() {  
+        Try (Connection con = DBConnection.getConnection();  
+             Statement st = con.createStatement();  
+             ResultSet rs = st.executeQuery(“SELECT * FROM students”)) {  
+  
+            StringBuilder sb = new StringBuilder(“Current Allocations:\n”);  
+            While (rs.next()) {  
+                Sb.append(rs.getString(“name”))  
+                  .append(“ | Reg: “).append(rs.getString(“reg_no”))  
+                  .append(“ | Dept: “).append(rs.getString(“department”))  
+                  .append(“ | Room: “).append(rs.getInt(“room_no”)).append(“\n”);  
+            }  
+  
+            //   Only this part added below — nothing else changed  
+If (sb.toString().equals(“Current Allocations:\n”))  
+                Return “No rooms allocated yet.”;  
+            Return sb.toString();  
+  
+        } catch (Exception e) {  
+            Return “Error: “ + e.getMessage();  
+        }  
+    }  
+  
+    Public static String searchByName(String name) {  
+        Try (Connection con = DBConnection.getConnection()) {  
+            PreparedStatement ps = con.prepareStatement(“SELECT * FROM students WHERE 
+name=?”);  
+            Ps.setString(1, name);  
+            ResultSet rs = ps.executeQuery();  
+            If (rs.next()) {  
+                Return “ Found: “ + rs.getString(“name”) +  
+                       “ | Reg: “ + rs.getString(“reg_no”) +  
+                       “ | Dept: “ + rs.getString(“department”) +  
+                       “ | Room: “ + rs.getInt(“room_no”);  
+            } else {  
+                Return “No student found with name: “ + name;  
+            }  
+        } catch (Exception e) {  
+            Return “Error: “ + e.getMessage();  
+        }  
+    }  
+}  
+  
+Server:  
+Import java.io.*;  
+Import java.net.*;  
+Public class Server {  
+    Public static void main(String[] args) {  
+        Try (ServerSocket server = new ServerSocket(5000)) {  
+            System.out.println(“Server started on port 5000…”);  
+            While (true) {  
+                Socket socket = server.accept();  
+                New Thread(() -> handleClient(socket)).start();  
+            }  
+        } catch (Exception e) {             
+e.printStackTrace();  
+        }  
+    }  
+  
+    Private static void handleClient(Socket socket) {  
+        Try (  
+            BufferedReader in = new BufferedReader(new  
+InputStreamReader(socket.getInputStream()));  
+            PrintWriter out = new PrintWriter(socket.getOutputStream(), true)  
+        ) {  
+            String msg = in.readLine();  
+String[] parts = msg.split(“,”);  
+            String cmd = parts[0].toUpperCase();  
+            String result = “”;  
+  
+            Switch (cmd) {  
+                Case “ALLOCATE”:  
+                    Student s = new Student(parts[1], parts[2], parts[3], Integer.parseInt(parts[4]));                     
+Result = RoomUtils.allocateRoom(s);  
+                    Break;  
+                Case “DEALLOCATE”:  
+                    Result = RoomUtils.deallocateRoom(parts[1]);  
+                    Break;  
+                Case “SHOW”:  
+                    Result = RoomUtils.showRooms();  
+                    Break;  
+                Case “SEARCH”:  
+                    Result = RoomUtils.searchByName(parts[1]);  
+                    Break;                 
+Default:  
+                    Result = “Invalid command.”;  
+            }  
+       Out.println(result);         } catch(Exception){             e.printStackTrac()  
+        }  
+    }  
+}  
+  
+Student:  
+Public class Student {  
+    Private String name;  
+    Private String regNo;  
+    Private String department;  
+    Private int roomNo;  
+  
+    Public Student(String name, String regNo, String department, int roomNo) {  
+        This.name = name;  
+        This.regNo = regNo;  
+        This.department = department;  
+        This.roomNo = roomNo;  
+    }  
+    Public String getName() { return name; }  
+    Public String getRegNo() { return regNo; }  
+    Public String getDepartment() { return department; }  
+    Public int getRoomNo() { return roomNo; }  
+}  
+ 
